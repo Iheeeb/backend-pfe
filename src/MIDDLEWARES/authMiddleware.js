@@ -32,7 +32,9 @@ const authMiddleware = async (req, res, next) => {
     
     // Récupérer l'utilisateur depuis la base de données
     const user = await authService._findUserByEmail(decoded.email);
-    
+    console.log('Headers reçus:', req.headers.authorization);
+console.log('Token décodé:', decoded);
+console.log('Utilisateur trouvé:', user);
     if (!user) {
       return res.status(401).json({ 
         success: false, 
@@ -54,6 +56,7 @@ const authMiddleware = async (req, res, next) => {
       email: user.email,
       role: user.role
     };
+    
     
     // Continuer vers la route protégée
     next();

@@ -12,7 +12,6 @@ class AlertRule {
       this.actions = data.actions || [];
       this.createdAt = data.createdAt || new Date().toISOString();
       this.updatedAt = data.updatedAt || new Date().toISOString();
-      this.createdBy = data.createdBy || null;
       this.updatedBy = data.updatedBy || null;
     }
   
@@ -34,10 +33,34 @@ class AlertRule {
      * Convertit l'objet en format compatible API Kibana
      */
     toKibanaFormat() {
-      // Supprime les champs qui ne font pas partie de l'API Kibana
-      const { createdAt, updatedAt, createdBy, updatedBy, ...kibanaRule } = this;
-      
-      return kibanaRule;
+      return {
+        name: this.name,
+        tags: this.tags || [],
+        enabled: this.enabled !== false,
+        rule_type_id: this.ruleTypeId || this.alertTypeId,
+        consumer: 'monitoring',
+        params: {
+          ...this.params,
+          type: this.mapRuleType()
+        },
+        schedule: { interval: '1m' },
+        actions: (this.actions || []).map(action => ({
+          group: 'default',
+          id: action.id,
+          params: action.params
+        })),
+        notify_when: this.notifyWhen || 'onActiveAlert'
+      };
+    }
+  
+    mapRuleType() {
+      const typeMap = {
+        'metrics.alert.threshold': 'threshold',
+        'logs.alert.document.count': 'query',
+        'uptime.duration.anomaly': 'query',
+        'ml.anomaly_detection': 'machine_learning'
+      };
+      return typeMap[this.ruleTypeId || this.alertTypeId] || 'query';
     }
   
     /**

@@ -17,47 +17,30 @@ const createApiResponse = (success, message, data = null, code = null) => {
  * Adapte les données de création d'une règle en format standard
  */
 const adaptCreateRuleRequest = (requestBody, userId) => {
-  try {
-    // Validation des champs obligatoires
-    const { name, alertTypeId, params } = requestBody;
-    
-    if (!name || !alertTypeId || !params) {
-      return {
-        isValid: false,
-        message: 'Champs obligatoires manquants: name, alertTypeId, params',
-        code: 'MISSING_FIELDS'
-      };
-    }
-    
-    // Création d'une instance de règle d'alerte
-    const alertRule = new AlertRule({
-      ...requestBody,
-      createdBy: userId,
-      updatedBy: userId
-    });
-    
-    // Validation de la règle
-    try {
-      alertRule.validate();
-    } catch (error) {
-      return {
-        isValid: false,
-        message: error.message,
-        code: 'VALIDATION_ERROR'
-      };
-    }
-    
-    return {
-      isValid: true,
-      data: alertRule
-    };
-  } catch (error) {
+  // Validation basique
+  if (!requestBody.name || !requestBody.rule_type_id) {
     return {
       isValid: false,
-      message: `Erreur lors de l'adaptation de la requête: ${error.message}`,
-      code: 'REQUEST_ADAPTATION_ERROR'
+      message: 'Champs obligatoires manquants',
+      code: 'MISSING_FIELDS'
     };
   }
+
+  // Ajout des champs requis s'ils n'existent pas déjà
+  const adaptedData = {
+    ...requestBody,
+    // Assurer que ces champs existent pour Kibana
+    params: requestBody.params || {},
+    consumer: requestBody.consumer || 'monitoring',
+    schedule: requestBody.schedule || { interval: '1m' },
+    notify_when: requestBody.notify_when || 'onActiveAlert'
+    // Traçabilité
+  };
+
+  return {
+    isValid: true,
+    data: adaptedData
+  };
 };
 
 /**

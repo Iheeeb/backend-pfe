@@ -249,6 +249,9 @@ const authService = {
       console.error('Erreur lors de la mise à jour de lastConnection:', error);
       // Non bloquant, on continue même en cas d'erreur
     }
+  },
+  async findUserByEmail(email) {
+    return this._findUserByEmail(email);
   }
 };
 
