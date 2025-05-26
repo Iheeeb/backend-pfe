@@ -3,7 +3,7 @@ const axios = require('axios');
 
 // Configuration de la connexion à l'API Kibana
 const kibanaConfig = {
-  baseUrl: process.env.KIBANA_URL || /*'http://10.1.18.100:5601' ||*/ 'http://192.168.1.100:5601',
+  baseUrl: process.env.KIBANA_URL || 'http://10.1.18.100:5601' /*|| 'http://192.168.1.100:5601'*/,
   space: process.env.KIBANA_SPACE || 'default'
 };
 

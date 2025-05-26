@@ -29,19 +29,19 @@ router.put('/:ruleId',
 
 router.post('/:ruleId/disable', 
   authMiddleware,
-  roleMiddleware(['admin']),
+ // roleMiddleware(['admin']),
   alertRulesController.disableRule
 );
 
-router.delete('/:ruleId',
+router.delete('/:id',
   authMiddleware,
-  roleMiddleware(['admin']),
+  //roleMiddleware(['admin']),
   alertRulesController.deleteRule
 );
 
 router.post('/:ruleId/enable',
   authMiddleware,
-  roleMiddleware(['admin']),
+ // roleMiddleware(['admin']),
   alertRulesController.enableRule
 );
 

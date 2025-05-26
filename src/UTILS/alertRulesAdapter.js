@@ -32,8 +32,7 @@ const adaptCreateRuleRequest = (requestBody, userId) => {
     // Assurer que ces champs existent pour Kibana
     params: requestBody.params || {},
     consumer: requestBody.consumer || 'monitoring',
-    schedule: requestBody.schedule || { interval: '1m' },
-    notify_when: requestBody.notify_when || 'onActiveAlert'
+    schedule: requestBody.schedule || { interval: '1m' }
     // Traçabilité
   };
 

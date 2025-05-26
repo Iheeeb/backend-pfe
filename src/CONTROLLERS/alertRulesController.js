@@ -153,11 +153,12 @@ const alertRulesController = {
    */
   async deleteRule(req, res) {
     try {
-      const { ruleId } = req.params;
-      console.log(`Requête de suppression de la règle ${ruleId} reçue`);
+      console.log('Requête de suppression de règle reçueeee:', req.params);
+      const { id } = req.params;
+      console.log(`Requête de suppression de la règle ${id} reçue`);
       
       // Appel au service
-      const result = await alertRulesService.deleteRule(ruleId);
+      const result = await alertRulesService.deleteRule(id);
       
       // Retourner la réponse avec le code HTTP approprié
       return res.status(result.success ? 200 : (result.code === 'RULE_NOT_FOUND' ? 404 : 500)).json(result);

@@ -16,14 +16,14 @@ const alertRulesService = {
     try {
       const { page = 1, perPage = 20, filter = '' } = options;
       
-      const response = await kibanaClient.get(`${ALERTING_API_BASE}/_find`, {
+      const response = await kibanaClient.get(`/api/alerting/rules/_find`, {
         page,
         per_page: perPage,
         filter,
         sort_field: 'name',
         sort_order: 'asc'
       });
-
+      console.log('Réponse de Kibana:', response.data);
       return createApiResponse(
         true,
         'Règles récupérées avec succès',
@@ -54,37 +54,40 @@ const alertRulesService = {
    * @returns {Promise<Object>} - Résultat de l'opération
    */
   async getRuleById(ruleId) {
-    try {
-      const response = await kibanaClient.get(`${ALERTING_API_BASE}?rule_id=${ruleId}`);
-      if (!response.data.data || response.data.data.length === 0) {
-        throw { response: { status: 404 } };
-      }
-      
-      return createApiResponse(
-        true,
-        'Règle récupérée avec succès',
-        { rule: formatRuleResponse(response.data.data[0]) }
-      );
-    } catch (error) {
-      console.error(`Erreur lors de la récupération de la règle ${ruleId}:`, error);
-      
-      if (error.response && error.response.status === 404) {
-        return createApiResponse(
-          false,
-          'Règle non trouvée',
-          { ruleId },
-          'RULE_NOT_FOUND'
-        );
-      }
-      
+  try {
+    // Utilisation du endpoint correct selon la documentation
+    const response = await kibanaClient.get(`/api/alerting/rule/${ruleId}`);
+    
+    // Vérification de la réponse selon le format documenté
+    if (!response.data || !response.data.id) {
+      throw { response: { status: 404 } };
+    }
+    
+    return createApiResponse(
+      true,
+      'Règle récupérée avec succès',
+      { rule: formatRuleResponse(response.data) }
+    );
+  } catch (error) {
+    console.error(`Erreur lors de la récupération de la règle ${ruleId}:`, error);
+    
+    if (error.response?.status === 404) {
       return createApiResponse(
         false,
-        'Erreur lors de la récupération de la règle',
-        { error: error.message },
-        'SERVER_ERROR'
+        'Règle non trouvée',
+        { ruleId }, // Maintenu pour la cohérence avec votre frontend
+        'RULE_NOT_FOUND'
       );
     }
-  },
+    
+    return createApiResponse(
+      false,
+      'Erreur lors de la récupération de la règle',
+      { error: error.message },
+      'SERVER_ERROR'
+    );
+  }
+},
 
   /**
    * Crée une nouvelle règle d'alerte
@@ -188,31 +191,31 @@ const alertRulesService = {
 
   /**
    * Supprime une règle d'alerte
-   * @param {string} ruleId - ID de la règle
+   * @param {string} id - ID de la règle
    * @returns {Promise<Object>} - Résultat de l'opération
    */
-  async deleteRule(ruleId) {
+  async deleteRule(id) {
     try {
-      const ruleExists = await this.getRuleById(ruleId);
+      const ruleExists = await this.getRuleById(id);
       if (!ruleExists.success) {
         return ruleExists;
       }
       
-      await kibanaClient.delete(`${ALERTING_API_BASE}?rule_id=${ruleId}`);
-      
+      await kibanaClient.delete(`/api/alerting/rule/${id}`);
+      console.log(`Règle ${id} supprimée avec succès`);
       return createApiResponse(
         true,
         'Règle supprimée avec succès',
-        { ruleId }
+        { id }
       );
     } catch (error) {
-      console.error(`Erreur lors de la suppression de la règle ${ruleId}:`, error);
+      console.error(`Erreur lors de la suppression de la règle ${id}:`, error);
       
       if (error.response && error.response.status === 404) {
         return createApiResponse(
           false,
           'Règle non trouvée',
-          { ruleId },
+          { id },
           'RULE_NOT_FOUND'
         );
       }
@@ -233,7 +236,7 @@ const alertRulesService = {
    */
   async enableRule(ruleId) {
     try {
-      await kibanaClient.post(`${ALERTING_API_BASE}/${ruleId}/_enable`);
+      await kibanaClient.post(`/api/alerting/rule/${ruleId}/_enable`);
       
       return createApiResponse(
         true,
@@ -268,7 +271,7 @@ const alertRulesService = {
    */
   async disableRule(ruleId) {
     try {
-      await kibanaClient.post(`${ALERTING_API_BASE}/${ruleId}/_disable`);
+      await kibanaClient.post(`/api/alerting/rule/${ruleId}/_disable`);
       
       return createApiResponse(
         true,

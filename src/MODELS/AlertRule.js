@@ -6,7 +6,7 @@ class AlertRule {
       this.tags = data.tags || [];
       this.enabled = data.enabled !== undefined ? data.enabled : true;
       this.schedule = data.schedule || { interval: '1m' };
-      this.alertTypeId = data.alertTypeId || 'threshold';
+      this.alertTypeId = data.rule_type_id || data.alertTypeId || '';
       this.consumer = data.consumer || 'monitoring';
       this.params = data.params || {};
       this.actions = data.actions || [];
@@ -37,7 +37,7 @@ class AlertRule {
         name: this.name,
         tags: this.tags || [],
         enabled: this.enabled !== false,
-        rule_type_id: this.ruleTypeId || this.alertTypeId,
+        rule_type_id:  this.alertTypeId,
         consumer: 'monitoring',
         params: {
           ...this.params,
@@ -48,8 +48,7 @@ class AlertRule {
           group: 'default',
           id: action.id,
           params: action.params
-        })),
-        notify_when: this.notifyWhen || 'onActiveAlert'
+        }))
       };
     }
   
@@ -73,7 +72,7 @@ class AlertRule {
         tags: data.tags,
         enabled: data.enabled,
         schedule: data.schedule,
-        alertTypeId: data.alertTypeId,
+        alertTypeId: data.rule_type_id,
         consumer: data.consumer,
         params: data.params,
         actions: data.actions,
