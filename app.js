@@ -5,7 +5,7 @@ const { elasticClient, testConnection } = require('./src/CONFIG/elasticsearch');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-
+const userRoutes = require('./src/ROUTES/userRoutes');
 // Middlewares de base
 app.use(cors()); // Autorise les requêtes cross-origin
 app.use(express.json()); // Parse le JSON en entrée
@@ -25,6 +25,7 @@ app.use(express.json()); // Parse le JSON en entrée
 // Routes
 app.use('/api/auth', require('./src/ROUTES/authRoutes')); // Toutes les routes d'authentification
 
+app.use('/api/users', userRoutes);
 app.use('/api/logs', require('./src/ROUTES/logsRoutes')); 
 app.use('/api/indexes', require('./src/ROUTES/indexRoute')); 
 app.use('/api/alert-rules', require('./src/ROUTES/alertRulesRoutes'));

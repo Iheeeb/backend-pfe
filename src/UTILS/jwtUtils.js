@@ -18,7 +18,8 @@ const jwtUtils = {
     const payload = {
       sub: userData.id || userData.username, // sujet du token (identifiant unique)
       email: userData.email,
-      role: userData.role
+      role: userData.role,
+      username: userData.username
     };
     
     return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
