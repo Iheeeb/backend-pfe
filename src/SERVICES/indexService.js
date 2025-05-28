@@ -12,35 +12,34 @@ const indexService = {
    */
   async addIndex(indexData) {
     try {
-      // Préparation du document avec tous les champs possibles
+      // ✅ Document body - ONLY business data, NO metadata fields
       const indexDoc = {
-        created_at: new Date().toISOString(), // Format par défaut si non fourni
+        created_at: new Date().toISOString(),
         path: indexData.path,
         site: indexData.site,
         type: indexData.type,
-        _id: indexData._id || undefined,  // Si fourni
-        _score: indexData._score || 1,
-        _val: indexData._val || undefined,
-        _ignored: indexData._ignored || undefined,
-        _index: indexData._index || log-configs
+        columns:indexData.columns,
+        // Add any other business fields you need
+        description: indexData.description || undefined,
+        status: indexData.status || 'active',
       };
-
-      // Supprimer les champs undefined pour ne pas les enregistrer
+  
+      // Remove undefined fields
       Object.keys(indexDoc).forEach(key => 
         indexDoc[key] === undefined && delete indexDoc[key]
       );
-
-      // Insertion dans Elasticsearch
+  
+      // ✅ Elasticsearch request - metadata as parameters, NOT in body
       const result = await elasticClient.index({
         index: LOG_CONFIGS_INDEX,
-        id: indexData._id, // Utiliser l'ID fourni ou laisser ES en générer un
-        body: indexDoc,
+        id: indexData._id, // ✅ ID as parameter (optional)
+        body: indexDoc,    // ✅ Only business data in body
         refresh: 'wait_for'
       });
-
+  
       console.log('Résultat insertion index:', JSON.stringify(result, null, 2));
       
-      // Adaptez selon la structure réelle de la réponse
+      // Get the ID from response
       const id = result._id || (result.body && result.body._id);
   
       return {
@@ -71,8 +70,6 @@ const indexService = {
       // Construire la requête Elasticsearch
       let query = { match_all: {} };
       
-      
-
       // Exécuter la recherche
       const response = await elasticClient.search({
         index: LOG_CONFIGS_INDEX,
@@ -103,7 +100,7 @@ const indexService = {
         success: true,
         message: 'Index récupérés avec succès',
         data: indexes,
-        total: hits.total?.value || indexes.length
+        total: hits.total?.value || hits.total || indexes.length // ✅ AMÉLIORATION: Gestion plus robuste du total
       };
     } catch (error) {
       console.error('Erreur indexService.getIndexes:', error);
@@ -115,18 +112,19 @@ const indexService = {
     }
   },
 
+ 
+
   /**
-   * Modifie un index existant
-   * @param {string} id - Identifiant de l'index à modifier
-   * @param {Object} updateData - Données à mettre à jour
+   * Supprime un index
+   * @param {string} id - Identifiant de l'index à supprimer
    * @returns {Promise<Object>} - Résultat de l'opération
    */
-  async editIndex({site,type}, updateData) {
+  async deleteIndex(id) {
     try {
       // Vérifier si l'index existe
       const exists = await elasticClient.exists({
-        site:site,
-        type:type
+        index: LOG_CONFIGS_INDEX,
+        id: id
       });
 
       if (!exists || !(exists.body || exists)) {
@@ -136,29 +134,22 @@ const indexService = {
         };
       }
 
-      // Mise à jour du document
-      const result = await elasticClient.update({
-        site:site,
-        type:type,
-        body: {
-          doc: updateData
-        },
+      // Suppression du document
+      const result = await elasticClient.delete({
+        index: LOG_CONFIGS_INDEX,
+        id: id,
         refresh: 'wait_for'
       });
 
       return {
         success: true,
-        message: 'Index mis à jour avec succès',
-        data: {
-          id: id,
-          ...updateData
-        }
+        message: 'Index supprimé avec succès'
       };
     } catch (error) {
-      console.error('Erreur indexService.editIndex:', error);
+      console.error('Erreur indexService.deleteIndex:', error);
       return {
         success: false,
-        message: 'Erreur technique lors de la modification de l\'index',
+        message: 'Erreur technique lors de la suppression de l\'index',
         error: process.env.NODE_ENV === 'development' ? error.message : undefined
       };
     }

@@ -128,7 +128,7 @@ const userService = {
         this._findUserByEmail(userData.email),
         this._findUserByUsername(userData.username)
       ]);
-
+  
       if (userExists) {
         return createApiResponse(
           false, 
@@ -137,7 +137,7 @@ const userService = {
           'EMAIL_EXISTS'
         );
       }
-
+  
       if (usernameExists) {
         return createApiResponse(
           false, 
@@ -146,33 +146,39 @@ const userService = {
           'USERNAME_EXISTS'
         );
       }
-
+  
       // 2. Hachage du mot de passe
       const hashedPassword = await hashPassword(userData.password);
-
+  
       // 3. Préparation du document
       const userDoc = {
         username: userData.username,
         email: userData.email,
         password: hashedPassword,
-        role: userData.role || 'viewer',
+        role: userData.role ,
         createdAt: new Date().toISOString(),
         lastConnection: null,
         active: true
       };
-
+  
       // 4. Insertion dans Elasticsearch
       const result = await elasticClient.index({
         index: USERS_INDEX,
         body: userDoc,
         refresh: 'wait_for'
       });
-  
-      const id = result._id || (result.body && result.body._id);
+      console.log(result);
+      // 🔧 CORRECTION : Récupération correcte de l'ID avec vérification
+      const userId = result._id || result.body?._id;
+      
+      if (!userId) {
+        console.error('Aucun ID retourné par Elasticsearch:', result);
+        throw new Error('Impossible de récupérer l\'ID de l\'utilisateur créé');
+      }
       
       // Exclure le mot de passe de la réponse
       const { password, ...userWithoutPassword } = userDoc;
-      userWithoutPassword.id = id;
+      userWithoutPassword.id = userId; // 🔧 Utilisation de userId au lieu de id
       
       // Utilisation du formatter pour standardiser la réponse utilisateur
       const formattedUser = formatUserResponse(userWithoutPassword);
@@ -199,12 +205,12 @@ const userService = {
  * @param {Object} userData - Nouvelles données de l'utilisateur
  * @returns {Promise<Object>} - Résultat de l'opération
  */
-async updateUser(userId, userData) {
+ async updateUser(userId, userData) {
   try {
     console.log('🔍 === DÉBUT UPDATE USER SERVICE ===');
     console.log('🔍 User ID:', userId);
     console.log('🔍 User Data:', JSON.stringify(userData, null, 2));
-        
+    
     // 1. Vérifier que l'utilisateur existe
     console.log('🔍 Vérification existence utilisateur...');
     const userExists = await elasticClient.exists({
@@ -214,9 +220,8 @@ async updateUser(userId, userData) {
 
     console.log('🔍 Réponse exists:', userExists);
     console.log('🔍 userExists.body:', userExists.body);
-        
+    
     // 🚨 CORRECTION DE LA VÉRIFICATION D'EXISTENCE
-    // Vérifier selon la structure de réponse d'Elasticsearch
     const exists = userExists.body !== undefined ? userExists.body : userExists;
     
     if (!exists) {
@@ -255,31 +260,33 @@ async updateUser(userId, userData) {
     });
 
     console.log('🔍 Réponse mise à jour Elasticsearch:', updateResponse);
-    console.log('🔍 Update result:', updateResponse.body.result);
+    
+    // ✅ CORRECTION PRINCIPALE : Accès correct à la propriété result
+    console.log('🔍 Update result:', updateResponse.result); // Pas .body.result !
 
     // Vérifier si la mise à jour a réussi
-    if (updateResponse.body.result === 'noop') {
+    if (updateResponse.result === 'noop') {
       console.log('⚠️ Aucune modification (données identiques)');
-    } else if (updateResponse.body.result === 'updated') {
+    } else if (updateResponse.result === 'updated') {
       console.log('✅ Mise à jour réussie');
     }
 
     // 5. Récupérer l'utilisateur mis à jour
     console.log('🔍 Récupération utilisateur mis à jour...');
     const updatedUserResponse = await this.getUserById(userId);
-        
+    
     console.log('🔍 Réponse getUserById:', updatedUserResponse);
     console.log('🔍 === FIN UPDATE USER SERVICE ===');
-        
+    
     // La réponse est déjà formatée par getUserById qui utilise formatUserResponse
     return updatedUserResponse;
-      
+    
   } catch (error) {
     console.error('💥 Erreur userService.updateUser:', error);
     console.error('💥 Stack trace:', error.stack);
     console.error('💥 Error name:', error.name);
     console.error('💥 Error message:', error.message);
-        
+    
     // Log détaillé de l'erreur Elasticsearch
     if (error.body) {
       console.error('💥 Elasticsearch error body:', JSON.stringify(error.body, null, 2));
@@ -289,11 +296,11 @@ async updateUser(userId, userData) {
     if (error.meta) {
       console.error('💥 Error meta:', JSON.stringify(error.meta, null, 2));
     }
-        
+    
     return createApiResponse(
       false,
       'Erreur technique lors de la mise à jour de l\'utilisateur',
-      { 
+      {
         error: error.message,
         stack: error.stack,
         name: error.name

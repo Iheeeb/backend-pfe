@@ -71,11 +71,11 @@ const createApiResponse = (success, message, data = null, code = null) => {
     }
   
     // Validation du rôle si fourni
-    const validRoles = ['admin', 'editor', 'viewer','user'];
+    const validRoles = ['admin', 'agent'];
     if (normalizedData.role && !validRoles.includes(normalizedData.role)) {
       return {
         isValid: false,
-        message: 'Rôle invalide. Les rôles autorisés sont: admin, editor, viewer',
+        message: 'Rôle invalide. Les rôles autorisés sont: admin,agent',
         code: 'INVALID_ROLE'
       };
     }

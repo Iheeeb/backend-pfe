@@ -77,8 +77,7 @@ const userController = {
    */
   async createUser(req, res) {
     try {
-      console.log('Requête de création d\'utilisateur reçue:', req.body);
-      console.log('ID reçu pour mise à jour:', id); // Debug
+    
       // Adaptation et validation des données
       const adaptedRequest = adaptUserRequest(req.body);
       

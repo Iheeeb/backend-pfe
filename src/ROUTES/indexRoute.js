@@ -13,14 +13,15 @@ router.post('/newindex',
 // Route pour récupérer tous les index (accessible à tous les utilisateurs authentifiés)
 router.get('/allIndexes', 
   authMiddleware, 
+  roleMiddleware(['admin']), 
   indexController.getIndexes
 );
 
 // Route pour modifier un index existant (réservée aux admins)
-router.put('/editIndex/:id', 
-  authMiddleware, 
-  roleMiddleware(['admin']), 
-  indexController.editIndex
+router.delete('/:id',
+   authMiddleware,
+   roleMiddleware(['admin']),
+   indexController.deleteIndex
 );
 
 module.exports = router;
