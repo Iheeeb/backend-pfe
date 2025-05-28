@@ -29,6 +29,8 @@ app.use('/api/users', userRoutes);
 app.use('/api/logs', require('./src/ROUTES/logsRoutes')); 
 app.use('/api/indexes', require('./src/ROUTES/indexRoute')); 
 app.use('/api/alert-rules', require('./src/ROUTES/alertRulesRoutes'));
+app.use('/api/alerts', require('./src/ROUTES/alertRoutes')); // Routes pour les alertes
+
 // Route de santé
 app.get('/health', (req, res) => {
   res.status(200).json({ status: 'OK' });
