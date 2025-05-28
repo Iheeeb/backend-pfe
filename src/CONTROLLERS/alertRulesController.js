@@ -181,6 +181,7 @@ const alertRulesController = {
   async enableRule(req, res) {
     try {
       const { ruleId } = req.params;
+      console.log(req.params);
       console.log(`Requête d'activation de la règle ${ruleId} reçue`);
       
       // Appel au service
@@ -207,6 +208,7 @@ const alertRulesController = {
   async disableRule(req, res) {
     try {
       const { ruleId } = req.params;
+      console.log(`Requête de désactivation de la règle ${ruleId} reçue:`, req.body);
       console.log(`Requête de désactivation de la règle ${ruleId} reçue`);
       
       // Appel au service
