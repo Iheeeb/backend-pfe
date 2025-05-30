@@ -13,7 +13,6 @@ router.post('/newindex',
 // Route pour récupérer tous les index (accessible à tous les utilisateurs authentifiés)
 router.get('/allIndexes', 
   authMiddleware, 
-  roleMiddleware(['admin']), 
   indexController.getIndexes
 );
 

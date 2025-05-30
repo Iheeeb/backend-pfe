@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const alertController = require('../CONTROLLERS/alertController');
-const { authMiddleware, roleMiddleware } = require('../MIDDLEWARES/authMiddleware');
+const { authMiddleware } = require('../MIDDLEWARES/authMiddleware');
 
 /**
  * Route pour récupérer la liste de toutes les alertes
@@ -12,12 +12,11 @@ const { authMiddleware, roleMiddleware } = require('../MIDDLEWARES/authMiddlewar
  */
 router.get('/',
   authMiddleware,
-  roleMiddleware(['admin', 'editor', 'viewer']),
+  
   alertController.getAllAlerts
 );
 router.patch('/:alertId/mark-read',
   authMiddleware,
-  roleMiddleware(['admin', 'editor', 'viewer']),
   alertController.markAlertAsRead
 );
 
