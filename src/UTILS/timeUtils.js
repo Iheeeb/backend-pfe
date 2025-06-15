@@ -10,26 +10,24 @@
  * @returns {Object} - Objet contenant timeRange ou startDate/endDate
  */
 function convertTimeFilter(params) {
-    const result = {};
-    
-    if (params.timeFilterType === 'last' && params.lastValue && params.lastUnit) {
-      // Convertir lastValue et lastUnit en timeRange
-      let unit = '';
-      switch (params.lastUnit) {
-        case 'minute': unit = 'm'; break;
-        case 'hour': unit = 'h'; break;
-        case 'day': unit = 'd'; break;
-        default: unit = 'm'; // Valeur par défaut
-      }
-      result.timeRange = `${params.lastValue}${unit}`;
-    } else if (params.timeFilterType === 'range') {
-      // Utiliser fromDate et toDate du frontend
-      result.startDate = params.fromDate;
-      result.endDate = params.toDate;
+  console.log('Params reçus par convertTimeFilter:', JSON.stringify(params, null, 2));
+  const result = {};
+  if (params.timeFilterType === 'last' && params.lastValue && params.lastUnit) {
+    const value = parseInt(params.lastValue);
+    const unit = params.lastUnit.toLowerCase();
+    if (value > 0 && ['minute', 'hour', 'day'].includes(unit)) {
+      const unitMap = { minute: 'm', hour: 'h', day: 'd' };
+      result.timeRange = `${value}${unitMap[unit]}`;
+    } else {
+      console.error('Paramètres lastValue ou lastUnit invalides:', { value, unit });
     }
-    
-    return result;
+  } else if (params.timeFilterType === 'range' && params.fromDate && params.toDate) {
+    result.startDate = params.fromDate;
+    result.endDate = params.toDate;
   }
+  console.log('Sortie de convertTimeFilter:', JSON.stringify(result, null, 2));
+  return result;
+}
   
   /**
    * Valide le format d'un timeRange

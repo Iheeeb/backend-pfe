@@ -9,43 +9,25 @@ const { convertTimeFilter } = require('./timeUtils');
  * @param {Object} queryParams - Paramètres de la requête HTTP
  * @returns {Object} - Objet standardisé pour la recherche de logs
  */
-const adaptLogsRequest = (queryParams) => {
-  // Paramètres par défaut
-  const searchParams = {
-    timeRange: null,
-    startDate: null,
-    endDate: null,
-    level: queryParams.level || null,
-    source: queryParams.source || null,
-    query: queryParams.query || null,
-    name: queryParams.name || 'monitoring-users',
-    limit: parseInt(queryParams.limit || queryParams.lineLimit || 100),
-    page: parseInt(queryParams.page || 1)
+function adaptLogsRequest(query) {
+  console.log('Requête reçue par adaptLogsRequest:', JSON.stringify(query, null, 2));
+  const timeParams = convertTimeFilter({
+    timeFilterType: query.timeFilterType,
+    lastValue: parseInt(query.lastValue) || 1,
+    lastUnit: query.lastUnit,
+    fromDate: query.fromDate,
+    toDate: query.toDate
+  });
+  return {
+    name: query.name,
+    limit: parseInt(query.lineLimit) || 100,
+    page: parseInt(query.page) || 1,
+    level: query.level || null,
+    source: query.source || null,
+    query: query.query || null,
+    ...timeParams
   };
-
-  // Traitement des filtres temporels
-  if (queryParams.timeFilterType) {
-    const timeFilter = convertTimeFilter({
-      timeFilterType: queryParams.timeFilterType,
-      lastValue: queryParams.lastValue,
-      lastUnit: queryParams.lastUnit,
-      fromDate: queryParams.fromDate,
-      toDate: queryParams.toDate
-    });
-    
-    searchParams.timeRange = timeFilter.timeRange || searchParams.timeRange;
-    searchParams.startDate = timeFilter.startDate || searchParams.startDate;
-    searchParams.endDate = timeFilter.endDate || searchParams.endDate;
-  } else {
-    // Utiliser les paramètres standard si timeFilterType n'est pas spécifié
-    searchParams.timeRange = queryParams.timeRange || searchParams.timeRange;
-    searchParams.startDate = queryParams.startDate || searchParams.startDate;
-    searchParams.endDate = queryParams.endDate || searchParams.endDate;
-  }
-
-  return searchParams;
-};
-
+}
 /**
  * Prépare une réponse standardisée pour l'API
  * @param {boolean} success - Indicateur de succès

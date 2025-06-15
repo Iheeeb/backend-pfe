@@ -11,11 +11,10 @@ const logsController = {
   async getLogs(req, res) {
     try {
       console.log('Requête reçue:', req.query);
-      
+      console.log('Paramètres validés:', req.validatedLogParams);
       // Utilisation de l'adaptateur pour transformer la requête HTTP
-      const searchParams = adaptLogsRequest(req.validatedLogParams || req.query);
-      
-      console.log('Paramètres traités de la requête:', searchParams);
+const searchParams = adaptLogsRequest( req.query);
+console.log('Sortie de adaptLogsRequest:', JSON.stringify(searchParams, null, 2));
       
       // Appel au service de logs avec les paramètres standardisés
       const result = await logsService.getLogs(searchParams);

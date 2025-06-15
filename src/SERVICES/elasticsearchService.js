@@ -15,30 +15,18 @@ const elasticsearchService = {
    * @returns {Object} - Corps de la requête Elasticsearch
    */
   buildLogsQuery(options) {
-    // Construire la requête Elasticsearch
-    const searchBody = {
-      query: {
-        bool: {
-          must: []
-        }
-      },
-      sort: [
-        { '@timestamp': { order: 'desc' } } // Tri par date, du plus récent au plus ancien
-      ]
-    };
-    
-    // Gestion des critères temporels
-    const timeRange_obj = buildTimeRangeObject(options);
-    
-    // Ajouter le filtre de temps si un critère temporel est spécifié
-    if (Object.keys(timeRange_obj).length > 0) {
-      searchBody.query.bool.must.push({
-        range: {
-          '@timestamp': timeRange_obj
-        }
-      });
-    }
-    
+  console.log('Options reçues par buildLogsQuery:', JSON.stringify(options, null, 2));
+  const searchBody = {
+    query: { bool: { must: [] } },
+    sort: [{ '@timestamp': { order: 'desc' } }]
+  };
+  const timeRange_obj = buildTimeRangeObject(options);
+  console.log('TimeRange généré:', JSON.stringify(timeRange_obj, null, 2));
+  if (Object.keys(timeRange_obj).length > 0) {
+    searchBody.query.bool.must.push({
+      range: { '@timestamp': timeRange_obj }
+    });
+  }
     // Ajouter une recherche textuelle si query est spécifié
     if (options.query && options.query.trim() !== '') {
       searchBody.query.bool.must.push({

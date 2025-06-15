@@ -4,42 +4,72 @@ const AlertRule = require('../MODELS/AlertRule');
 /**
  * Crée une réponse API standardisée
  */
-const createApiResponse = (success, message, data = null, code = null) => {
-  return {
-    success,
-    message,
-    data,
-    code
-  };
-};
+const createApiResponse = (success, message, data = null, code = null) => ({
+  success,
+  message,
+  data,
+  code
+});
 
 /**
- * Adapte les données de création d'une règle en format standard
+ * Valide et adapte une requête de création de règle depuis le front
  */
 const adaptCreateRuleRequest = (requestBody, userId) => {
-  // Validation basique
-  if (!requestBody.name || !requestBody.rule_type_id) {
+  try {
+    // Champs minimum requis pour Kibana
+    const {
+      name,
+      consumer,
+      schedule,
+      rule_type_id,
+      enabled,
+      params,
+      actions,
+      tags,
+      alert_delay
+    } = requestBody;
+
+    // Validation rapide
+    if (!name || !rule_type_id || !params) {
+      return {
+        isValid: false,
+        message: "Champs obligatoires manquants (name, rule_type_id, params)",
+        code: "MISSING_FIELDS"
+      };
+    }
+
+    // Actions doivent avoir le bon format
+    const actionsArr = Array.isArray(actions) ? actions.map(act => ({
+      group: act.group,
+      id: act.id,
+      params: act.params,
+      frequency: act.frequency
+    })) : [];
+
+    // Contruit l'objet prêt à être envoyé à Kibana
+    const adaptedData = {
+      name,
+      consumer: consumer || 'monitoring',
+      schedule: schedule || { interval: '1m' },
+      rule_type_id,
+      enabled: typeof enabled === 'boolean' ? enabled : true,
+      params,
+      actions: actionsArr,
+      tags: tags || [],
+      alert_delay: alert_delay || { active: 1 },
+    };
+
+    return {
+      isValid: true,
+      data: adaptedData
+    };
+  } catch (error) {
     return {
       isValid: false,
-      message: 'Champs obligatoires manquants',
-      code: 'MISSING_FIELDS'
+      message:` Erreur lors de ladaptation de la requête: ${error.message}`,
+      code: 'REQUEST_ADAPTATION_ERROR'
     };
   }
-
-  // Ajout des champs requis s'ils n'existent pas déjà
-  const adaptedData = {
-    ...requestBody,
-    // Assurer que ces champs existent pour Kibana
-    params: requestBody.params || {},
-    consumer: requestBody.consumer || 'monitoring',
-    schedule: requestBody.schedule || { interval: '1m' }
-    // Traçabilité
-  };
-
-  return {
-    isValid: true,
-    data: adaptedData
-  };
 };
 
 /**
@@ -47,13 +77,40 @@ const adaptCreateRuleRequest = (requestBody, userId) => {
  */
 const adaptUpdateRuleRequest = (requestBody, userId) => {
   try {
-    // Pas besoin de tous les champs obligatoires pour une mise à jour
+    // On reprend la logique de création, mais en mettant à jour les champs et l'audit
+    const {
+      name,
+      consumer,
+      schedule,
+      rule_type_id,
+      enabled,
+      params,
+      actions,
+      tags,
+      alert_delay
+    } = requestBody;
+
+    const actionsArr = Array.isArray(actions) ? actions.map(act => ({
+      group: act.group,
+      id: act.id,
+      params: act.params,
+      frequency: act.frequency
+    })) : [];
+
     const alertRule = new AlertRule({
-      ...requestBody,
+      name,
+      consumer: consumer || 'monitoring',
+      schedule: schedule || { interval: '1m' },
+      rule_type_id,
+      enabled: typeof enabled === 'boolean' ? enabled : true,
+      params,
+      actions: actionsArr,
+      tags: tags || [],
+      alert_delay: alert_delay || { active: 1 },
       updatedBy: userId,
       updatedAt: new Date().toISOString()
     });
-    
+
     return {
       isValid: true,
       data: alertRule
@@ -61,7 +118,7 @@ const adaptUpdateRuleRequest = (requestBody, userId) => {
   } catch (error) {
     return {
       isValid: false,
-      message: `Erreur lors de l'adaptation de la requête: ${error.message}`,
+      message: `Erreur lors de ladaptation de la requête: ${error.message}`,
       code: 'REQUEST_ADAPTATION_ERROR'
     };
   }
@@ -72,17 +129,14 @@ const adaptUpdateRuleRequest = (requestBody, userId) => {
  */
 const formatRuleResponse = (kibanaRule) => {
   if (!kibanaRule) return null;
-  
-  // Conversion du format Kibana au format API
   return AlertRule.fromKibanaResponse(kibanaRule);
 };
 
 /**
  * Formate la liste des règles pour l'API
  */
-const formatRulesListResponse = (kibanaRules = []) => {
-  return kibanaRules.map(rule => formatRuleResponse(rule));
-};
+const formatRulesListResponse = (kibanaRules = []) =>
+  kibanaRules.map(rule => formatRuleResponse(rule));
 
 module.exports = {
   createApiResponse,

@@ -2,7 +2,7 @@ require('dotenv').config(); // Pour les variables d'environnement
 const express = require('express');
 const cors = require('cors'); // Important pour les requêtes frontend
 const { elasticClient, testConnection } = require('./src/CONFIG/elasticsearch');
-
+const { startAlertListener } = require('./src/UTILS/alertListener');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const userRoutes = require('./src/ROUTES/userRoutes');
@@ -41,7 +41,7 @@ app.use((err, req, res, next) => {
   console.error(err.stack);
   res.status(500).json({ success: false, message: 'Erreur serveur' });
 });
-
+startAlertListener(); // Démarre le listener d'alertes
 // Démarrer le serveur
 app.listen(PORT, () => {
   console.log(`\n🚀 Serveur démarré sur http://localhost:${PORT}`);
